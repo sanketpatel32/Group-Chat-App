@@ -56,7 +56,10 @@ const handleUserLogin = async (req, res) => {
 
 
 const searchUsers = async (req, res) => {
-    const { query } = req.query; // Get the search query from the request
+    const { query } = req.query;
+    if (typeof query !== 'string' || !query.trim() || query.length > 255) {
+        return res.status(400).json({ error: 'Enter a search term' });
+    }
 
     try {
         // Search for users by name, email, or phone number
@@ -68,7 +71,8 @@ const searchUsers = async (req, res) => {
                     { phoneNumber: { [Sequelize.Op.like]: `%${query}%` } },
                 ],
             },
-            attributes: ['id', 'name', 'email', 'phoneNumber'], // Return only relevant fields
+            attributes: ['id', 'name', 'email'],
+            limit: 20,
         });
 
         res.status(200).json({ status: "Success", users });

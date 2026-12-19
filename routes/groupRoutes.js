@@ -1,15 +1,19 @@
 const express = require('express');
 const router = express.Router();
-const authMiddleware = require('../middlewares/authMiddleware'); 
+const authMiddleware = require('../middlewares/authMiddleware');
 const groupController = require('../controllers/groupController');
 
-router.post('/create', authMiddleware, groupController.createGroup); // Create a new group
-router.get('/getGroups', authMiddleware, groupController.getGroups); // Get all groups for the user
-router.post('/addUser', authMiddleware, groupController.addUserToGroup); // Add a user to a group
-router.get('/getGroupUsers/:groupId', authMiddleware, groupController.getGroupUsers); // Get all users in a group
-router.post('/makeAdmin', authMiddleware, groupController.makeAdmin); // Make a user an admin
-router.post('/removeUser', authMiddleware, groupController.removeUserFromGroup); // Remove a user from a group
-router.get('/isAdmin/:groupId', authMiddleware, groupController.isAdmin); // Check if the user is an admin of the group
-// router.get('/searchUsers', authMiddleware, groupController.searchUsers); // Search for users
+const { groupAccess } = require('../middlewares/groupAccess');
+const admin = groupAccess('body', true);
+const member = groupAccess('params');
+
+router.use(authMiddleware);
+router.post('/create', groupController.createGroup);
+router.get('/getGroups', groupController.getGroups);
+router.post('/addUser', admin, groupController.addUserToGroup);
+router.get('/getGroupUsers/:groupId', member, groupController.getGroupUsers);
+router.post('/makeAdmin', admin, groupController.makeAdmin);
+router.post('/removeUser', admin, groupController.removeUserFromGroup);
+router.get('/isAdmin/:groupId', member, groupController.isAdmin);
 
 module.exports = router;

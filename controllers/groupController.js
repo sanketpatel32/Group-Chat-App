@@ -1,14 +1,21 @@
 const groupModel = require("../models/groupModel");
 const userModel = require("../models/userModel"); // Import the user model
 const groupUserModel = require("../models/groupUserModel"); // Import the group user model
-const { Op } = require("sequelize"); // Import Op for Sequelize operators
+const { validId } = require('../middlewares/groupAccess');
 
 const createGroup = async (req, res) => {
-    const { name } = req.body;
-    const userId = req.user.userId; // Get the user ID from the token
+    const name = req.body?.name;
+    if (typeof name !== 'string' || !name.trim() || name.length > 255) {
+        return res.status(400).json({ error: 'Invalid group name' });
+    }
     try {
-        const group = await groupModel.create({ name });
-        await groupUserModel.create({ userId, groupId: group.id, isAdmin: true }); // Add the user as an admin to the group
+        const group = await groupModel.sequelize.transaction(async transaction => {
+            const created = await groupModel.create({ name: name.trim() }, { transaction });
+            await groupUserModel.create({
+                userId: req.user.userId, groupId: created.id, isAdmin: true,
+            }, { transaction });
+            return created;
+        });
         res.status(201).json({ status: "Group created", group });
     }
     catch (error) {
@@ -41,7 +48,9 @@ const addUserToGroup = async (req, res) => {
     const { groupId, email } = req.body; // Get groupId and email from the request body
 
     try {
-        // Find the user by email
+        if (typeof email !== 'string' || !email.trim()) {
+            return res.status(400).json({ error: 'Email required' });
+        }
         const user = await userModel.findOne({ where: { email } });
 
         if (!user) {
@@ -91,7 +100,7 @@ const getGroupUsers = async (req, res) => {
             })
         );
 
-        res.status(200).json({ status: "Success", users: userDetails });
+        res.status(200).json({ status: "Success", users: userDetails, currentUserId: req.user.userId, isAdmin: req.membership.isAdmin });
     } catch (error) {
         console.error("Error fetching group users:", error);
         res.status(500).json({ error: "Internal server error" });
@@ -100,19 +109,11 @@ const getGroupUsers = async (req, res) => {
 
 const removeUserFromGroup = async (req, res) => {
     const { groupId, userId } = req.body; // Get groupId and userId from the request body
-    const currentUserId = req.user.userId; // Get the current user's ID from the token
+    if (!validId(userId) || Number(userId) === req.user.userId) {
+        return res.status(400).json({ error: 'Select another group member' });
+    }
 
     try {
-        // Check if the current user is an admin of the group
-        const currentUserMembership = await groupUserModel.findOne({
-            where: { groupId, userId: currentUserId, isAdmin: true },
-        });
-
-        if (!currentUserMembership) {
-            return res.status(403).json({ error: "Only admins can remove users from the group." });
-        }
-
-        // Check if the user is in the group
         const userMembership = await groupUserModel.findOne({
             where: { groupId, userId },
         });
@@ -133,19 +134,11 @@ const removeUserFromGroup = async (req, res) => {
 
 const makeAdmin = async (req, res) => {
     const { groupId, userId } = req.body; // Get groupId and userId from the request body
-    const currentUserId = req.user.userId; // Get the current user's ID from the token
+    if (!validId(userId) || Number(userId) === req.user.userId) {
+        return res.status(400).json({ error: 'Select another group member' });
+    }
 
     try {
-        // Check if the current user is an admin of the group
-        const currentUserMembership = await groupUserModel.findOne({
-            where: { groupId, userId: currentUserId, isAdmin: true },
-        });
-
-        if (!currentUserMembership) {
-            return res.status(403).json({ error: "Only admins can promote users to admin." });
-        }
-
-        // Update the user's role to admin
         const userMembership = await groupUserModel.findOne({
             where: { groupId, userId },
         });
@@ -164,26 +157,6 @@ const makeAdmin = async (req, res) => {
     }
 };
 
-const isAdmin = async (req, res) => {
-    const { groupId } = req.params; // Get groupId from the request parameters
-    const userId = req.user.userId; // Get the user ID from the token
-
-    try {
-        // Check if the user is an admin of the group
-        const membership = await groupUserModel.findOne({
-            where: { groupId, userId },
-        });
-
-        if (!membership) {
-            return res.status(404).json({ isAdmin: false });
-        }
-
-        res.status(200).json({ isAdmin: membership.isAdmin });
-    } catch (error) {
-        console.error("Error checking admin status:", error);
-        res.status(500).json({ error: "Internal server error" });
-    }
-};
-
+const isAdmin = (req, res) => res.json({ isAdmin: req.membership.isAdmin });
 
 module.exports = { createGroup, getGroups, addUserToGroup,getGroupUsers,removeUserFromGroup,makeAdmin,isAdmin};

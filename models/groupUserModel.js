@@ -1,7 +1,6 @@
 const Sequelize = require('sequelize');
 const sequelize = require('../utils/database');
 const User = require('./userModel');
-const Group = require('./groupModel');
 
 const GroupUser = sequelize.define('groupUser', {
     id: {
@@ -23,7 +22,7 @@ const GroupUser = sequelize.define('groupUser', {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-            model: Group,
+            model: 'groups',
             key: 'id',
         },
         onDelete: 'CASCADE',

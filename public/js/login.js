@@ -1,4 +1,4 @@
-const baseurl = "http://localhost:3000/api"; 
+const baseurl = "/api";
 
 const handleUserLogin = async (event) => {
     event.preventDefault();

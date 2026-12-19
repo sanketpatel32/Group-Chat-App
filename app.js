@@ -6,10 +6,7 @@ const routes = require('./routes/indexRoutes');
 const sequelize = require('./utils/database');
 
 
-require('dotenv').config();
-const fs = require('fs');
-
-
+if (!process.env.JWT_SECRET) throw new Error('Set JWT_SECRET before starting the server');
 
 // Middleware
 app.use(express.json());
@@ -27,10 +24,10 @@ app.get('/', (req, res) => {
 
 sequelize.sync({force : false}) // Set force to true only for development/testing purposes
 .then(() => {
-  app.listen(process.env.PORT || 3000, () => {
-    console.log(`Example app listening on port ${process.env.PORT}`);
-  });
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => console.log('Group chat listening on port', port));
 })
 .catch(err => {
-  console.error('Error syncing database:', err);
+  console.error('Error syncing database:', err.message);
+  process.exitCode = 1;
 });

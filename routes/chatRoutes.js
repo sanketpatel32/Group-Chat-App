@@ -1,13 +1,12 @@
-// routes/auth.js
 const express = require('express');
-const path = require('path');
+const { groupAccess } = require('../middlewares/groupAccess');
 const router = express.Router();
-const authMiddleware = require('../middlewares/authMiddleware'); 
-const chatController = require('../controllers/chatController'); 
+const authMiddleware = require('../middlewares/authMiddleware');
+const chatController = require('../controllers/chatController');
 
-router.post('/send', authMiddleware, chatController.receiveChat); 
-router.get('/getAll',  chatController.getChat);
-router.get('/getNew', authMiddleware, chatController.getNewChats);
-
+router.use(authMiddleware);
+router.post('/send', groupAccess('body'), chatController.receiveChat);
+router.get('/getAll', groupAccess('query'), chatController.getChat);
+router.get('/getNew', groupAccess('query'), chatController.getNewChats);
 
 module.exports = router;

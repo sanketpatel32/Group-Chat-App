@@ -1,12 +1,14 @@
 const userModel = require("../models/userModel");
 const chatModel = require("../models/chatModel");
-const groupModel = require("../models/groupModel"); // Import the group model
 const { Op } = require("sequelize");
 
 // Function to receive and save a chat message
 const receiveChat = async (req, res) => {
-    const userId = req.user.userId; 
-    const { message, groupId } = req.body; // Include groupId in the request body
+    const userId = req.user.userId;
+    const { message, groupId } = req.body;
+    if (typeof message !== 'string' || !message.trim() || message.length > 255) {
+        return res.status(400).json({ error: 'Message must contain 1 to 255 characters' });
+    }
 
     try {
         const chat = await chatModel.create({
@@ -38,7 +40,7 @@ const getChat = async (req, res) => {
             order: [['createdAt', 'ASC']], // Optional: Order chats by creation time
         });
 
-        res.status(200).json({ status: "Success", chats });
+        res.status(200).json({ status: "Success", chats, currentUserId: req.user.userId });
     } catch (error) {
         console.error("Error fetching chats:", error);
         res.status(500).json({ error: "Internal server error" });

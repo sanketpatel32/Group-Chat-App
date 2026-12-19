@@ -1,18 +1,14 @@
 const Sequelize = require('sequelize');
 require('dotenv').config();
 
-require('dotenv').config();
-
-const DB_NAME = process.env.MODE === 'production' ? process.env.DB_NAME : 'groupChat';
-const DB_USER = process.env.MODE === 'production' ? process.env.DB_USER : 'root';
-const DB_PASSWORD = process.env.MODE === 'production' ? process.env.DB_PASSWORD : 'root';
-const DB_HOST = process.env.MODE === 'production' ? process.env.DB_HOST : 'localhost';
-
-
-const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASSWORD, {
-  dialect: 'mysql',
-  host: DB_HOST,
-  port: 3306,
-});
-
-module.exports = sequelize;
+module.exports = new Sequelize(
+  process.env.DB_NAME || 'groupChat',
+  process.env.DB_USER || 'root',
+  process.env.DB_PASSWORD ?? '',
+  {
+    dialect: 'mysql',
+    host: process.env.DB_HOST || 'localhost',
+    port: 3306,
+    logging: false,
+  }
+);
